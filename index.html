@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบติดตามการผ่อนชำระ iPhone 16 (18 เดือน) - Thisshop</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #f72585; /* สีชมพูของ Apple/สินค้า */
+            --secondary-color: #4361ee; /* สีน้ำเงินเข้ม */
+            --success-color: #2a9d8f; /* สีเขียวสำหรับสถานะจ่ายแล้ว */
+            --danger-color: #e76f51; /* สีส้มแดงสำหรับสถานะค้างชำระ */
+            --warning-color: #e65100; /* สีส้มสำหรับแจ้งเตือนพิเศษ */
+            --future-color: #888; /* สีเทาสำหรับอนาคต */
+            --bg-light: #f8f9fa;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 40px 20px;
+            background-color: var(--bg-light);
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* --- ส่วนข้อมูลสินค้าและสถานะ (Header & Info) --- */
+        .info-panel {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #fff0f6;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .phone-details {
+            flex-grow: 1;
+        }
+
+        .detail-item {
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .detail-item strong {
+            color: var(--secondary-color);
+            display: inline-block;
+            width: 150px;
+        }
+
+        .phone-image {
+            width: 150px;
+            height: 150px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            object-fit: contain;
+            background-color: white;
+        }
+
+        /* --- กล่องสถานะการผ่อนชำระ --- */
+        .status-box {
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            flex-wrap: wrap; /* รองรับการแสดงผลหลายรายการ */
+            gap: 10px;
+        }
+
+        .status-item span {
+            display: block;
+            font-size: 0.8em;
+            font-weight: normal;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        /* --- กล่องสำหรับการจ่ายครั้งเดียว/โปะ/ติดต่อ --- */
+        .special-payment-note {
+            background-color: #fff3e0; /* สีส้มอ่อนๆ */
+            color: var(--warning-color);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            text-align: center;
+            border: 1px solid #ffcc80;
+        }
+        .special-payment-note strong {
+            color: #d84315;
+        }
+
+        /* --- ตาราง (Table) --- */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+        }
+
+        th {
+            background-color: var(--secondary-color);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody tr {
+            background-color: white;
+            transition: background-color 0.3s;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f0f3ff;
+        }
+
+        tbody tr:hover {
+            background-color: #e3e8f8;
+        }
+
+        .paid-row {
+            background-color: #e6ffed !important;
+        }
+        
+        .paid-row:hover {
+            background-color: #d0f8d8 !important; 
+        }
+
+        /* --- ปุ่มและการจัดการไฟล์ --- */
+        .upload-btn, .view-slip-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+
+        .upload-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .upload-btn:hover {
+            background-color: #d6186b;
+            transform: translateY(-1px);
+        }
+
+        .view-slip-btn {
+            background-color: var(--success-color);
+            color: white;
+            margin-left: 5px;
+        }
+        
+        .view-slip-btn:hover {
+            background-color: #24887b;
+        }
+
+        /* --- สถานะแบบใหม่ --- */
+        .status-text {
+            font-weight: bold;
+        }
+        .status-unpaid { color: var(--danger-color); }
+        .status-paid { color: var(--success-color); }
+        .status-future { color: var(--future-color); } /* (ใหม่) */
+        
+        .due-date { font-weight: 600; color: #333; }
+
+        /* --- Modal (ไม่เปลี่ยนแปลง) --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            margin: auto;
+            display: block;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90%;
+            object-fit: contain;
+            margin-top: 50px;
+            border-radius: 8px;
+        }
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #bbb;
+            text-decoration: none;
+        }
+
+        /* * --- Responsive Design (ส่วนการแสดงผลบนมือถือ) --- 
+         * (ส่วนนี้ทำงานตามที่คุณต้องการแล้ว)
+        */
+        @media (max-width: 768px) {
+            .info-panel {
+                flex-direction: column;
+                text-align: center;
+            }
+            .phone-details {
+                text-align: left;
+                width: 100%;
+            }
+            .detail-item strong {
+                width: 120px; 
+            }
+            .status-box {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .status-item {
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+                padding-bottom: 5px;
+            }
+            .status-item:last-child {
+                border-bottom: none;
+            }
+            /* นี่คือส่วนที่แปลงตารางเป็นการ์ด */
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            thead { display: none; }
+            tr { 
+                margin-bottom: 10px; 
+                border: 1px solid #ddd;
+                border-radius: 8px;
+            }
+            td {
+                text-align: right;
+                padding-left: 50%;
+                position: relative;
+            }
+            td:before {
+                content: attr(data-label);
+                position: absolute;
+                left: 10px;
+                width: 50%;
+                padding-right: 10px;
+                white-space: nowrap;
+                font-weight: bold;
+                text-align: left;
+                color: var(--secondary-color);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1><i class="fas fa-money-check-alt"></i> ติดตามการผ่อนชำระโทรศัพท์ (18 เดือน)</h1>
+    
+    <div class="info-panel">
+        <img src="https://via.placeholder.com/150/f72585/ffffff?text=iPhone+16" 
+             alt="Apple iPhone 16 Pink" 
+             class="phone-image" 
+             id="phone-img">
+        
+        <div class="phone-details">
+            <div class="detail-item"><strong>ผู้จำหน่าย:</strong> <span id="shop-name" style="color: var(--primary-color); font-weight: bold;">Thisshop</span></div>
+            <div class="detail-item"><strong>รุ่นโทรศัพท์:</strong> <span id="phone-model">Apple iPhone 16 (128GB Pink)</span></div>
+            <div class="detail-item"><strong>ชื่อผู้ผ่อน:</strong> <span id="customer-name">คุณ... (ระบุชื่อผู้ผ่อน)</span></div>
+            <div class="detail-item"><strong>ราคาสินค้า:</strong> <span id="total-price">26,900.00 บาท</span></div>
+            <div class="detail-item"><strong>เงินดาวน์:</strong> <span id="down-payment">4,035.00 บาท</span></div>
+            <div class="detail-item"><strong>ยอดผ่อนต่อเดือน:</strong> <span id="monthly-payment">1,814.46 บาท</span></div>
+            <div class="detail-item"><strong>ยอดจัด (เงินต้น):</strong> <span id="total-principal">22,865.00 บาท</span></div>
+            <div class="detail-item"><strong>ดอกเบี้ยรวม (18ด):</strong> <span id="total-interest">9,795.28 บาท</span></div>
+        </div>
+    </div>
+
+    <div class="status-box">
+        <div class="status-item">
+            <strong id="paid-months">0</strong> / 18
+            <span>เดือนที่ชำระแล้ว</span>
+        </div>
+        <div class="status-item">
+            <strong id="remaining-months">18</strong>
+            <span>เดือนที่เหลือ</span>
+        </div>
+        <div class="status-item">
+            <strong id="remaining-balance">22,865.00</strong>
+            <span>ยอดเงินต้นคงเหลือ (บาท)</span>
+        </div>
+    </div>
+
+    <div class="special-payment-note">
+        <i class="fas fa-exclamation-triangle"></i> **แจ้งสำหรับผู้ที่ต้องการจ่ายครั้งเดียว (โปะ/จ่ายจบ) หรือมีข้อสงสัย:** <br>
+        กรุณาติดต่อ **Thisshop (ผู้จำหน่าย)** โดยตรงเพื่อคำนวณยอดที่เหลือและดำเนินการชำระเงิน
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>งวดที่</th>
+                <th>วันที่ครบกำหนด</th>
+                <th>เงินต้น (เฉลี่ย)</th> 
+                <th>ดอกเบี้ย (เฉลี่ย)</th> 
+                <th>ยอดชำระ (บาท)</th>
+                <th><i class="fas fa-check-circle"></i> สถานะการชำระ</th>
+                <th><i class="fas fa-file-upload"></i> หลักฐานสลิป / การดำเนินการ</th>
+            </tr>
+        </thead>
+        <tbody id="payment-table-body">
+            </tbody>
+    </table>
+
+</div>
+
+<div id="slip-modal" class="modal" onclick="closeModal()">
+    <span class="close-btn" onclick="closeModal()">&times;</span>
+    <img class="modal-content" id="slip-display">
+</div>
+
+<script>
+    const totalMonths = 18;
+    const startDate = new Date('2025-11-01T00:00:00'); 
+    const tableBody = document.getElementById('payment-table-body');
+    const paidMonthsEl = document.getElementById('paid-months');
+    const remainingMonthsEl = document.getElementById('remaining-months');
+    
+    const monthlyPaymentText = document.getElementById('monthly-payment').textContent;
+    const totalPrincipal = 22865.00;
+    const totalInterest = 9795.28;
+    
+    const avgPrincipalPerMonth = totalPrincipal / totalMonths;
+    const avgInterestPerMonth = totalInterest / totalMonths;
+    const remainingBalanceEl = document.getElementById('remaining-balance');
+
+    // (ใหม่) v5: เปลี่ยน version เพื่อไม่ให้ชนกับข้อมูลสถานะเดิม
+    let paymentStatus = JSON.parse(localStorage.getItem('paymentStatus_v5')) || new Array(totalMonths).fill(false);
+    let slipFiles = JSON.parse(localStorage.getItem('slipFiles_v5')) || new Array(totalMonths).fill(null);
+
+    // --- ฟังก์ชันช่วยเหลือในการจัดรูปแบบวันที่ ---
+    function formatDate(date) {
+        const d = date.getDate();
+        const m = date.getMonth() + 1; // เดือนเริ่มจาก 0
+        const y = date.getFullYear() + 543; // แปลงเป็น พ.ศ.
+
+        return `${d.toString().padStart(2, '0')}/${m.toString().padStart(2, '0')}/${y}`;
+    }
+
+    // --- ฟังก์ชันคำนวณวันที่ครบกำหนด ---
+    function calculateDueDate(installmentNumber) {
+        const date = new Date(startDate.getTime());
+        date.setMonth(date.getMonth() + (installmentNumber - 1));
+        return formatDate(date);
+    }
+    
+    // --- ฟังก์ชันปิด Modal ---
+    function closeModal() {
+        document.getElementById('slip-modal').style.display = 'none';
+    }
+
+    // --- ฟังก์ชันหลักในการสร้างและแสดงผลตาราง ---
+    function renderTable() {
+        tableBody.innerHTML = '';
+        let paidCount = 0;
+        
+        const firstUnpaidIndex = paymentStatus.findIndex(status => status === false);
+
+        for (let i = 1; i <= totalMonths; i++) {
+            const isPaid = paymentStatus[i - 1];
+            const dueDate = calculateDueDate(i);
+            
+            if (isPaid) {
+                paidCount++;
+            }
+
+            const row = tableBody.insertRow();
+            row.className = isPaid ? 'paid-row' : '';
+
+            // 1. งวดที่
+            row.insertCell().textContent = i; 
+            // 2. วันที่ครบกำหนด
+            row.insertCell().innerHTML = `<span class="due-date">${dueDate}</span>`; 
+            // 3. เงินต้น
+            row.insertCell().textContent = avgPrincipalPerMonth.toFixed(2);
+            // 4. ดอกเบี้ย
+            row.insertCell().textContent = avgInterestPerMonth.toFixed(2);
+            // 5. ยอดชำระ
+            row.insertCell().textContent = monthlyPaymentText; 
+            
+            // 6. สถานะการชำระ (ตรรกะเดิม)
+            const statusCell = row.insertCell();
+            if (isPaid) {
+                statusCell.innerHTML = `<span class="status-text status-paid"><i class="fas fa-check-circle"></i> ชำระแล้ว</span>`;
+            } else {
+                if (firstUnpaidIndex === (i - 1)) {
+                    statusCell.innerHTML = `<span class="status-text status-unpaid"><i class="fas fa-hourglass-half"></i> รอชำระ</span>`;
+                } else {
+                    statusCell.innerHTML = `<span class="status-text status-future"><i class="fas fa-clock"></i> ยังไม่ถึงกำหนด</span>`;
+                }
+            }
+
+            // 7. ช่องอัปโหลด/ดูสลิป (ตรรกะเดิม)
+            const uploadCell = row.insertCell();
+            
+            let canUpload = true;
+            if (i > 1) {
+                canUpload = paymentStatus[i - 2]; 
+            }
+
+            if (isPaid) {
+                // ถ้าชำระแล้ว: แสดงปุ่มดูสลิป
+                uploadCell.innerHTML = `
+                    <button class="view-slip-btn" data-month="${i}" onclick="viewSlip(${i})">
+                        <i class="fas fa-eye"></i> ดูสลิป
+                    </button>
+                `;
+            } else {
+                // ถ้ารอชำระ: ตรวจสอบว่าถึงคิวที่อัปโหลดได้หรือไม่
+                if (canUpload && firstUnpaidIndex === (i - 1)) {
+                    // สามารถอัปโหลดได้: แสดงปุ่มอัปโหลด
+                    uploadCell.innerHTML = `
+                        <input type="file" id="slip-file-${i}" accept="image/*" style="display: none;">
+                        <button class="upload-btn" onclick="document.getElementById('slip-file-${i}').click()">
+                            <i class="fas fa-upload"></i> อัปโหลดสลิป
+                        </button>
+                    `;
+                    document.getElementById(`slip-file-${i}`).addEventListener('change', (event) => handleFileUpload(event, i));
+                } else {
+                    // ยังไม่ถึงคิว หรือถูกล็อกโดยงวดก่อนหน้า
+                    let lockMessage = (firstUnpaidIndex === (i - 1)) 
+                        ? `<i class="fas fa-lock"></i> ชำระงวดที่ ${i - 1} ก่อน` 
+                        : '...';
+                    
+                    if (i > 1 && !paymentStatus[i - 2]) {
+                         uploadCell.innerHTML = `<span style="color: gray; font-size: 0.9em;">${lockMessage}</span>`;
+                    } else {
+                         uploadCell.innerHTML = `<span style="color: gray; font-size: 0.9em;">...</span>`;
+                    }
+                }
+            }
+            
+            // เพิ่ม data-label สำหรับ Responsive (โหมดมือถือ)
+            row.cells[0].setAttribute('data-label', 'งวดที่');
+            row.cells[1].setAttribute('data-label', 'วันที่ครบกำหนด');
+            row.cells[2].setAttribute('data-label', 'เงินต้น');
+            row.cells[3].setAttribute('data-label', 'ดอกเบี้ย');
+            row.cells[4].setAttribute('data-label', 'ยอดชำระ');
+            row.cells[5].setAttribute('data-label', 'สถานะ');
+            row.cells[6].setAttribute('data-label', 'หลักฐาน');
+        }
+
+        // อัปเดตสถานะแบบเรียลไทม์
+        paidMonthsEl.textContent = paidCount;
+        remainingMonthsEl.textContent = totalMonths - paidCount;
+        
+        const remainingBalance = totalPrincipal - (paidCount * avgPrincipalPerMonth);
+        remainingBalanceEl.textContent = remainingBalance.toFixed(2);
+
+        // บันทึกสถานะลง Local Storage (สำคัญมาก)
+        localStorage.setItem('paymentStatus_v5', JSON.stringify(paymentStatus));
+        localStorage.setItem('slipFiles_v5', JSON.stringify(slipFiles));
+    }
+
+    // --- ฟังก์ชันจัดการการอัปโหลดไฟล์ (มีหน้าต่างยืนยัน) ---
+    function handleFileUpload(event, monthIndex) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (paymentStatus[monthIndex - 1]) {
+            alert('🚫 คุณได้อัปโหลดสลิปสำหรับงวดนี้ไปแล้ว และสามารถอัปโหลดได้เพียงครั้งเดียวเท่านั้น');
+            return;
+        }
+
+        // สร้างหน้าต่างยืนยัน
+        const customerName = document.getElementById('customer-name').textContent;
+        const confirmationMessage = `
+⚠️ โปรดยืนยันการอัปโหลด
+
+ผู้ดำเนินการ: ${customerName}
+งวดที่: ${monthIndex}
+
+การดำเนินการนี้จะเสร็จสมบูรณ์ทันที
+**และจะไม่สามารถแก้ไขสลิปได้ในภายหลัง**
+
+คุณยืนยันที่จะอัปโหลดใช่หรือไม่?
+        `;
+
+        // แสดงหน้าต่างยืนยันและรอการตอบกลับ
+        const isConfirmed = confirm(confirmationMessage);
+
+        if (isConfirmed) {
+            // --- ผู้ใช้กดยืนยัน (OK) ---
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                slipFiles[monthIndex - 1] = e.target.result; 
+                paymentStatus[monthIndex - 1] = true;
+
+                alert(`✅ อัปโหลดสลิปงวดที่ ${monthIndex} สำเร็จ! \nหน้าเว็บจะทำการอัปเดตสถานะให้คุณทันที`);
+
+                renderTable(); // เรียก renderTable ใหม่เพื่ออัปเดตสถานะ
+            };
+            reader.readAsDataURL(file);
+        } else {
+            // --- ผู้ใช้กดยกเลิก (Cancel) ---
+            alert('🚫 การอัปโหลดถูกยกเลิก');
+            event.target.value = null;
+        }
+    }
+
+    // --- ฟังก์ชันดูสลิป (ตรรกะเหมือนเดิม) ---
+    function viewSlip(monthIndex) {
+        const slipURL = slipFiles[monthIndex - 1];
+        if (slipURL) {
+            document.getElementById('slip-display').src = slipURL;
+            document.getElementById('slip-modal').style.display = 'block';
+        } else {
+            alert('ไม่พบข้อมูลสลิปที่อัปโหลด');
+        }
+    }
+
+    // เริ่มต้นแสดงผลตารางเมื่อโหลดหน้าเว็บ
+    renderTable();
+</script>
+
+</body>
+</html>
